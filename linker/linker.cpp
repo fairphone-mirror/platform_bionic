@@ -3860,7 +3860,15 @@ std::vector<android_namespace_t*> init_default_namespaces(const char* executable
     // somain and ld_preloads are added to these namespaces after LD_PRELOAD libs are linked
   }
 
-  set_application_target_sdk_version(config->target_sdk_version());
+  uint32_t target_sdk = config->target_sdk_version();
+  // The Qualcomm camera deamon is a legacy service written for Android 6 and
+  // causes a check in __pthread_internal_find to fail. It has the generic
+  // __ANDROID_API__ ("future API") SDK version here. Hard-code it to M instead.
+  if (std::string(executable_path) == "/system/vendor/bin/mm-qcamera-daemon") {
+    target_sdk = __ANDROID_API_M__;
+    DEBUG("Forcing target SDK version of %s to %d", executable_path, target_sdk);
+  }
+  set_application_target_sdk_version(target_sdk);
 
   std::vector<android_namespace_t*> created_namespaces;
   created_namespaces.reserve(namespaces.size());
